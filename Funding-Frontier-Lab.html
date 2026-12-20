@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Funding Frontier Lab</title>
+  <meta name="description" content="Turn a fictional capped-donation fundraiser into an auditable book-allocation and prime-frontier experiment.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230b0f14'/%3E%3Cpath d='M13 18h22c9 0 16 6 16 14S44 46 35 46H13V18Z' fill='none' stroke='%23ffb36b' stroke-width='5'/%3E%3Ccircle cx='35' cy='32' r='5' fill='%237ce4d2'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#090d12; --panel:#111821; --panel2:#0d141c; --line:#2a3542;
+      --ink:#edf3f7; --muted:#9ba9b8; --amber:#ffb36b; --cyan:#7ce4d2;
+      --violet:#b7a3ff; --red:#ff7f8d; --green:#a6e985; --shadow:0 20px 70px #0008;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0; min-height:100vh; background:
+        radial-gradient(circle at 12% 0%,#182635 0,transparent 30rem),
+        radial-gradient(circle at 93% 22%,#201b36 0,transparent 28rem),var(--bg);
+      color:var(--ink); font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    }
+    button,input,select { font:inherit; }
+    button { touch-action:manipulation; }
+    .shell { width:min(1440px,100%); margin:auto; padding:22px; }
+    header {
+      display:flex; align-items:flex-end; justify-content:space-between; gap:24px;
+      padding:10px 2px 22px; border-bottom:1px solid var(--line);
+    }
+    h1 { margin:3px 0 0; font-size:clamp(1.9rem,4vw,3.8rem); line-height:.95; letter-spacing:-.07em; }
+    h2 { margin:0; font-size:1rem; color:var(--cyan); letter-spacing:.02em; }
+    h3 { margin:0 0 8px; font-size:.96rem; }
+    p { margin:8px 0; }
+    .eyebrow,.label {
+      color:var(--amber); text-transform:uppercase; letter-spacing:.14em; font-size:.76rem;
+    }
+    .header-note { max-width:430px; color:var(--muted); text-align:right; font-size:.9rem; }
+    .layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:18px; margin-top:18px; }
+    .rail { position:sticky; top:14px; align-self:start; display:grid; gap:8px; }
+    .rail button {
+      width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:999px;
+      background:#0c1219cc; color:var(--muted); text-align:left; cursor:pointer;
+    }
+    .rail button:hover,.rail button:focus-visible { border-color:var(--amber); color:var(--ink); outline:none; }
+    .rail button.active { background:var(--amber); color:#24170d; border-color:var(--amber); font-weight:800; }
+    .rail-note { padding:12px 4px; color:var(--muted); font-size:.8rem; }
+    .content { display:grid; gap:18px; min-width:0; }
+    .panel {
+      background:linear-gradient(150deg,#131c26ed,#0d141ced); border:1px solid var(--line);
+      border-radius:20px; padding:20px; box-shadow:var(--shadow); min-width:0;
+    }
+    .panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:16px; }
+    .panel-head p { color:var(--muted); max-width:700px; font-size:.9rem; margin:5px 0 0; }
+    .step { color:var(--amber); border:1px solid #73502f; border-radius:999px; padding:4px 9px; font-size:.75rem; white-space:nowrap; }
+    .grid { display:grid; gap:12px; }
+    .controls { grid-template-columns:repeat(4,minmax(145px,1fr)); }
+    label { display:grid; gap:6px; color:var(--muted); font-size:.84rem; }
+    input,select,textarea {
+      width:100%; color:var(--ink); background:#080e14; border:1px solid #3b4857;
+      border-radius:10px; padding:10px 11px; min-height:44px;
+    }
+    input:focus,select:focus,textarea:focus { border-color:var(--cyan); outline:2px solid #7ce4d226; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .btn {
+      border:1px solid var(--amber); border-radius:10px; background:var(--amber); color:#25170c;
+      padding:10px 14px; cursor:pointer; font-weight:800; width:auto;
+    }
+    .btn.secondary { background:transparent; color:var(--ink); border-color:#465568; }
+    .btn.danger { background:transparent; color:var(--red); border-color:#74434a; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+    .metric {
+      min-height:118px; border:1px solid var(--line); border-radius:15px; padding:13px;
+      background:#080e14; overflow:hidden;
+    }
+    .metric b { display:block; font-size:clamp(1.12rem,2vw,1.85rem); line-height:1.1; letter-spacing:-.055em; margin:11px 0 6px; overflow-wrap:anywhere; }
+    .metric small { color:var(--muted); display:block; }
+    .amber { color:var(--amber); } .cyan { color:var(--cyan); } .violet { color:var(--violet); } .green { color:var(--green); } .red { color:var(--red); }
+    .ledger {
+      margin-top:12px; border:1px solid var(--line); border-radius:14px; background:#090f16;
+      padding:14px; display:grid; gap:8px;
+    }
+    .equation { color:#d5e0e8; overflow-wrap:anywhere; }
+    .equation strong { color:var(--violet); }
+    .note { color:var(--muted); font-size:.84rem; }
+    .book-grid { display:grid; grid-template-columns:minmax(220px,.65fr) minmax(0,1.35fr); gap:14px; }
+    .price-cloud { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+    .price-cloud span { border:1px solid var(--line); border-radius:999px; padding:4px 8px; color:var(--muted); font-size:.78rem; }
+    .selected-list { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+    .selected-list span { background:#16232a; border:1px solid #31545a; color:var(--cyan); border-radius:8px; padding:5px 8px; }
+    .proof-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .proof-strip div { border-left:2px solid var(--amber); padding:5px 9px; color:var(--muted); font-size:.82rem; }
+    .scan-grid { display:grid; grid-template-columns:minmax(250px,.8fr) minmax(0,1.2fr); gap:14px; }
+    .audit-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:.84rem; }
+    .audit-table th,.audit-table td { padding:9px 7px; border-bottom:1px solid var(--line); text-align:right; }
+    .audit-table th:first-child,.audit-table td:first-child { text-align:left; }
+    .audit-table th { color:var(--muted); font-weight:500; }
+    .progress { height:10px; border:1px solid var(--line); border-radius:999px; overflow:hidden; margin:12px 0 5px; background:#080d12; }
+    .progress > div { width:0; height:100%; background:linear-gradient(90deg,var(--amber),var(--cyan)); transition:width .2s; }
+    .status { color:var(--muted); font-size:.84rem; min-height:2.8em; }
+    .extension {
+      border:1px solid #5e4d85; background:linear-gradient(135deg,#171526,#0b1219);
+      border-radius:16px; padding:16px;
+    }
+    .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:14px 0; }
+    .flow div { position:relative; border:1px solid var(--line); border-radius:12px; padding:10px; min-height:82px; background:#090f16; }
+    .flow div:not(:last-child)::after { content:"→"; position:absolute; right:-12px; top:27px; color:var(--amber); z-index:2; }
+    .flow b { display:block; color:var(--amber); margin-bottom:4px; }
+    .flow small { color:var(--muted); }
+    .claim-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .claim { border:1px solid var(--line); border-radius:13px; padding:13px; background:#090f16; }
+    .claim.yes { border-color:#355b4c; } .claim.no { border-color:#6b3e49; }
+    .witnesses { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:12px; }
+    .witnesses div { border:1px solid var(--line); border-radius:10px; padding:9px; font-size:.8rem; }
+    pre {
+      white-space:pre-wrap; overflow-wrap:anywhere; max-height:420px; overflow:auto; padding:14px;
+      border:1px solid var(--line); border-radius:14px; background:#060a0f; color:#cbd7df; font-size:.78rem;
+    }
+    .footer { color:var(--muted); text-align:center; font-size:.78rem; padding:2px 0 28px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media(max-width:1050px) {
+      .controls,.metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .flow { grid-template-columns:repeat(3,1fr); }
+      .flow div::after { display:none; }
+    }
+    @media(max-width:780px) {
+      .shell { padding:13px; }
+      header { align-items:flex-start; flex-direction:column; }
+      .header-note { text-align:left; }
+      .layout { grid-template-columns:1fr; }
+      .rail { position:static; grid-template-columns:repeat(2,1fr); }
+      .rail-note { grid-column:1/-1; }
+      .book-grid,.scan-grid { grid-template-columns:1fr; }
+      .proof-strip,.claim-grid { grid-template-columns:1fr; }
+      .witnesses { grid-template-columns:repeat(2,1fr); }
+    }
+    @media(max-width:480px) {
+      .controls,.metrics { grid-template-columns:1fr; }
+      .flow { grid-template-columns:1fr 1fr; }
+      .panel { padding:15px; border-radius:16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">finite certificate · unbounded schema</div>
+        <h1>Funding Frontier<br>Lab</h1>
+      </div>
+      <div class="header-note">
+        A fictional $7-capped fundraiser becomes a probability window, a book partition, an exhaustive prime scan, and one honest beyond-frontier theorem.
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="rail" aria-label="Lab sections">
+        <button class="active" data-target="fund">01 / Fund</button>
+        <button data-target="partition">02 / Partition</button>
+        <button data-target="sieve">03 / Sieve</button>
+        <button data-target="extend">04 / Extend</button>
+        <button data-target="certificate">05 / Certificate</button>
+        <div class="rail-note">Canonical unit<br><strong class="amber">1 cell = $7 = 500 points</strong></div>
+      </nav>
+
+      <main class="content">
+        <section class="panel" id="fund">
+          <div class="panel-head">
+            <div><h2>Fund · define the probability aperture</h2><p>The model is explicit and fictional. Each person either does not donate or contributes one fixed amount up to $7.</p></div>
+            <span class="step">01</span>
+          </div>
+          <div class="grid controls">
+            <label>Population N
+              <input id="population" type="number" min="1" max="10000000000" step="1000000" value="10000000000">
+            </label>
+            <label>Participation (%)
+              <input id="participation" type="number" min="0" max="100" step="0.01" value="1">
+            </label>
+            <label>Gift per donor ($)
+              <input id="gift" type="number" min="0.01" max="7" step="0.01" value="3.50">
+            </label>
+            <label>Tail probability α
+              <select id="alpha">
+                <option value="0.01">1 in 100</option>
+                <option value="0.000001">1 in 1,000,000</option>
+                <option value="0.000000001" selected>1 in 1,000,000,000</option>
+                <option value="0.000000000001">1 in 1,000,000,000,000</option>
+              </select>
+            </label>
+            <label>Prime-frontier source
+              <select id="frontier-source">
+                <option value="expected" selected>Expected pool</option>
+                <option value="lower">Chernoff lower bound</option>
+                <option value="realized">Realized ledger</option>
+              </select>
+            </label>
+            <label>Realized total ($)
+              <input id="realized" type="number" min="0" max="70000000000" step="0.01" placeholder="Enter after campaign closes">
+            </label>
+          </div>
+          <div class="actions">
+            <button class="btn" id="recalculate" type="button">Recalculate aperture</button>
+            <button class="btn secondary" id="preset-conservative" type="button">Load 0.1% case</button>
+            <button class="btn secondary" id="preset-baseline" type="button">Load 1% case</button>
+            <button class="btn secondary" id="preset-max" type="button">Load hard maximum</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span class="label">expected pool</span><b id="pool" class="amber">—</b><small id="donor-count">—</small></div>
+            <div class="metric"><span class="label">selected cells K</span><b id="cells" class="cyan">—</b><small id="source-label">—</small></div>
+            <div class="metric"><span class="label">reward points</span><b id="points" class="violet">—</b><small>500 × complete cells</small></div>
+            <div class="metric"><span class="label">lower frontier</span><b id="lower-cells" class="green">—</b><small id="confidence-label">—</small></div>
+          </div>
+          <div class="ledger">
+            <div class="equation" id="pgf">G<sub>N</sub>(z) = —</div>
+            <div class="equation" id="moments">E[S] = —</div>
+            <div class="note">The polynomial is the complete probability law in compressed form. Expanding billions of coefficients is unnecessary; a closed ledger replaces probability with an exact total.</div>
+          </div>
+        </section>
+
+        <section class="panel" id="partition">
+          <div class="panel-head">
+            <div><h2>Partition · purchase the sample shelf exactly</h2><p>The 26 observed prices calibrate a finite one-copy inventory. Titles are deliberately ignored; a production catalog would add quality scores, categories, and stock.</p></div>
+            <span class="step">02</span>
+          </div>
+          <div class="book-grid">
+            <div>
+              <label>Audit budget ($)
+                <input id="book-budget" type="number" min="0" max="500" step="0.01" value="70">
+              </label>
+              <button class="btn" id="solve-books" type="button">Solve finite partition</button>
+              <div class="price-cloud" id="price-cloud"></div>
+            </div>
+            <div>
+              <div class="metrics">
+                <div class="metric"><span class="label">max books</span><b id="book-count" class="cyan">—</b><small>count first</small></div>
+                <div class="metric"><span class="label">best spend</span><b id="book-spend" class="amber">—</b><small>then minimize residue</small></div>
+                <div class="metric"><span class="label">feasible sets</span><b id="feasible-sets" class="violet">—</b><small>includes empty set</small></div>
+                <div class="metric"><span class="label">reachable totals</span><b id="reachable-totals" class="green">—</b><small>cent-valued support</small></div>
+              </div>
+              <div class="selected-list" id="selected-books" aria-label="Selected price instances"></div>
+              <div class="proof-strip">
+                <div id="cut-proof">—</div>
+                <div id="exact-ways">—</div>
+                <div><strong>Polynomial</strong><br>∏(1 + t z<sup>cⱼ</sup>)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="sieve">
+          <div class="panel-head">
+            <div><h2>Sieve · separate counting from enumeration</h2><p>Exact π(K) is a count. A segmented scan actually visits every integer through K and streams the primes into a rolling digest.</p></div>
+            <span class="step">03</span>
+          </div>
+          <div class="scan-grid">
+            <div>
+              <label>Prime target K
+                <input id="prime-target" type="number" min="2" max="10000000000" step="1" value="50000000">
+              </label>
+              <div class="actions">
+                <button class="btn" id="count-primes" type="button">Exact count π(K)</button>
+                <button class="btn secondary" id="enumerate-primes" type="button">Enumerate + digest</button>
+                <button class="btn danger" id="stop-scan" type="button" disabled>Stop</button>
+              </div>
+              <div class="progress" aria-hidden="true"><div id="scan-progress"></div></div>
+              <div class="status" id="scan-status">Ready. Targets above 100 million are endurance runs; the worker remains fixed-memory.</div>
+            </div>
+            <div>
+              <div class="metrics">
+                <div class="metric"><span class="label">π(K)</span><b id="pi-result" class="violet">3,001,134</b><small id="pi-method">audited enumeration</small></div>
+                <div class="metric"><span class="label">base-2 full order</span><b id="artin-result" class="amber">1,122,370</b><small id="artin-note">exact attached audit</small></div>
+                <div class="metric"><span class="label">processed</span><b id="processed-result" class="cyan">50,000,000</b><small>through this integer</small></div>
+                <div class="metric"><span class="label">rolling digest</span><b id="digest-result" class="green">audit loaded</b><small>new scans use FNV-1a-32</small></div>
+              </div>
+              <table class="audit-table">
+                <thead><tr><th>audited K</th><th>all primes</th><th>2 primitive</th><th>share</th></tr></thead>
+                <tbody>
+                  <tr><td>5,000,000</td><td>348,513</td><td>130,553</td><td>0.3746001</td></tr>
+                  <tr><td>50,000,000</td><td>3,001,134</td><td>1,122,370</td><td>0.3739820</td></tr>
+                  <tr><td>100,000,000</td><td>5,761,455</td><td>2,154,733</td><td>0.3739911</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="extend">
+          <div class="panel-head">
+            <div><h2>Extend · the contingency port</h2><p>Here is the part that really escapes the finite orbit: Bang–Zsigmondy supplies a new ordinary prime/order row beyond any returned K.</p></div>
+            <span class="step">04</span>
+          </div>
+          <div class="extension">
+            <div class="flow">
+              <div><b>frontier</b><small id="ext-frontier">K = —</small></div>
+              <div><b>exponent</b><small id="ext-n">n = min{m &gt; K : m ≠ 6}</small></div>
+              <div><b>cyclotomic port</b><small id="ext-phi">Φₙ(2)</small></div>
+              <div><b>new prime</b><small>q | Φₙ(2), ord<sub>q</sub>(2)=n</small></div>
+              <div><b>strict return</b><small>q ≥ n+1 &gt; K</small></div>
+            </div>
+            <div class="metrics">
+              <div class="metric"><span class="label">next exponent n</span><b id="next-n" class="amber">—</b><small>exception 6 skipped</small></div>
+              <div class="metric"><span class="label">Euler φ(n)</span><b id="phi-n" class="cyan">—</b><small>cyclotomic degree</small></div>
+              <div class="metric"><span class="label">Φₙ(2) scale</span><b id="cyclo-digits" class="violet">—</b><small>approximate decimal digits</small></div>
+              <div class="metric"><span class="label">Artin index</span><b class="red">k = (q−1)/n</b><small>guaranteed integer; not guaranteed 1</small></div>
+            </div>
+          </div>
+          <div class="claim-grid" style="margin-top:12px">
+            <div class="claim yes"><h3 class="green">What is proved</h3><p>Every finite frontier has a strictly larger primitive-divisor prime. Recursing the port yields infinitely many distinct ordinary primes and modular-order rows.</p></div>
+            <div class="claim no"><h3 class="red">What remains Artin</h3><p>For base 2 to generate all nonzero residues mod q, the index must land on k=1, equivalently q=n+1. Zsigmondy guarantees k≥1—not infinitely many k=1 hits.</p></div>
+          </div>
+          <div class="witnesses">
+            <div><strong>B=5</strong><br>n=7, q=127<br>k=18</div>
+            <div><strong>B=7</strong><br>n=8, q=17<br>k=2</div>
+            <div><strong>B=8</strong><br>n=9, q=73<br>k=8</div>
+            <div><strong>B=9</strong><br>n=10, q=11<br><span class="green">k=1 Artin hit</span></div>
+            <div><strong>B=10</strong><br>n=11, q=23<br>k=2</div>
+          </div>
+        </section>
+
+        <section class="panel" id="certificate">
+          <div class="panel-head">
+            <div><h2>Certificate · bind the assumptions to the return</h2><p>This JSON separates forecast, realized finite coverage, partition optimality, and the unconditional extension theorem.</p></div>
+            <span class="step">05</span>
+          </div>
+          <div class="actions">
+            <button class="btn" id="refresh-certificate" type="button">Refresh certificate</button>
+            <button class="btn secondary" id="export-certificate" type="button">Export JSON</button>
+          </div>
+          <pre id="certificate-json"></pre>
+        </section>
+
+        <div class="footer">No real platform algorithm is inferred. Currency, points, books, and prime indices are kept as separate ledgers.</div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    'use strict';
+    const $ = function(id){ return document.getElementById(id); };
+    const fmt = new Intl.NumberFormat('en-US');
+    const moneyFmt = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+    const prices = [399,449,459,499,539,559,569,589,619,669,689,719,729,739,759,829,939,944,1009,1059,1109,1239,1799,3069,4363,7799];
+    const exactPi = new Map([
+      [5000000,348513],[45000000,2718160],[49967810,2999301],[50000000,3001134],
+      [100000000,5761455],[250000000,13679318],[1000000000,50847534],
+      [9000000000,411523195],[10000000000,455052511]
+    ]);
+    const artinAudit = new Map([[5000000,130553],[50000000,1122370],[100000000,2154733]]);
+    let state = {fund:{},books:{},prime:{target:50000000,count:3001134,method:'audited enumeration',processed:50000000,digest:'audit loaded'},extension:{}};
+    let scanWorker = null;
+    let countWorker = null;
+
+    function clamp(x,a,b){ return Math.min(b,Math.max(a,x)); }
+    function asInt(v,fallback){ const n=Number(v); return Number.isFinite(n)?Math.trunc(n):fallback; }
+    function dollars(n){
+      if(n>=1e9) return '$'+(n/1e9).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+'B';
+      if(n>=1e6) return '$'+(n/1e6).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+'M';
+      return moneyFmt.format(n);
+    }
+    function percentText(alpha){ return ((1-alpha)*100).toFixed(alpha<1e-6?9:6).replace(/0+$/,'').replace(/\.$/,'')+'%'; }
+
+    function updateFunding(){
+      const N = clamp(asInt($('population').value,10000000000),1,10000000000);
+      const rho = clamp(Number($('participation').value)/100,0,1);
+      const giftCents = clamp(Math.round(Number($('gift').value)*100),1,700);
+      const alpha = clamp(Number($('alpha').value),1e-15,.5);
+      const expectedDonors = N*rho;
+      const expectedCents = expectedDonors*giftCents;
+      const delta = expectedDonors>0 ? Math.sqrt(2*Math.log(1/alpha)/expectedDonors) : 1;
+      const lowerDonors = rho===1 ? N : Math.max(0,Math.floor((1-Math.min(1,delta))*expectedDonors));
+      const lowerCents = lowerDonors*giftCents;
+      const expectedCells = Math.floor(expectedCents/700);
+      const lowerCells = Math.floor(lowerCents/700);
+      const realizedRaw = Number($('realized').value);
+      const realizedCents = Number.isFinite(realizedRaw)&&realizedRaw>=0 ? Math.round(realizedRaw*100) : null;
+      const source = $('frontier-source').value;
+      let selectedCents = expectedCents;
+      let selectedCells = expectedCells;
+      let sourceLabel = 'forecast; not a certificate';
+      if(source==='lower'){
+        selectedCents = lowerCents; selectedCells = lowerCells;
+        sourceLabel = 'model-bound lower window';
+      } else if(source==='realized'){
+        selectedCents = realizedCents===null?0:realizedCents;
+        selectedCells = Math.floor(selectedCents/700);
+        sourceLabel = realizedCents===null?'awaiting closed ledger':'exact closed-ledger value';
+      }
+      state.fund = {population:N,participation:rho,giftCents:giftCents,alpha:alpha,expectedDonors:expectedDonors,expectedCents:expectedCents,lowerDonors:lowerDonors,lowerCents:lowerCents,expectedCells:expectedCells,lowerCells:lowerCells,realizedCents:realizedCents,source:source,selectedCents:selectedCents,selectedCells:selectedCells};
+      $('pool').textContent=dollars(expectedCents/100);
+      $('donor-count').textContent=fmt.format(Math.round(expectedDonors))+' expected donors';
+      $('cells').textContent=fmt.format(selectedCells);
+      $('source-label').textContent=sourceLabel;
+      $('points').textContent=fmt.format(selectedCells*500);
+      $('lower-cells').textContent=fmt.format(lowerCells);
+      $('confidence-label').textContent='≥ '+percentText(alpha)+' under this i.i.d. model';
+      const p = rho.toPrecision(5).replace(/0+$/,'').replace(/\.$/,'');
+      const g = giftCents;
+      $('pgf').innerHTML='G<sub>N</sub>(z) = (<strong>'+(1-rho).toPrecision(6)+'</strong> + <strong>'+p+'</strong> z<sup>'+g+'</sup>)<sup>'+fmt.format(N)+'</sup>';
+      const varianceCents2 = N*rho*(1-rho)*giftCents*giftCents;
+      $('moments').innerHTML='E[S] = <strong>'+dollars(expectedCents/100)+'</strong> · σ = <strong>'+dollars(Math.sqrt(varianceCents2)/100)+'</strong> · lower donor count = <strong>'+fmt.format(lowerDonors)+'</strong>';
+      $('prime-target').value=selectedCells;
+      updatePrimeCheckpoint();
+      updateExtension();
+      refreshCertificate();
+    }
+
+    function solveBooks(){
+      const budget = clamp(Math.round(Number($('book-budget').value)*100),0,50000);
+      const n=prices.length;
+      const rows=[new Int16Array(budget+1)];
+      rows[0].fill(-30000); rows[0][0]=0;
+      const ways=new Float64Array(budget+1); ways[0]=1;
+      for(let i=0;i<n;i++){
+        const c=prices[i];
+        const prev=rows[i], next=new Int16Array(prev); rows.push(next);
+        for(let s=c;s<=budget;s++){
+          if(prev[s-c]>-1000) next[s]=Math.max(next[s],prev[s-c]+1);
+        }
+        for(let s=budget;s>=c;s--) ways[s]+=ways[s-c];
+      }
+      let maxCount=0,bestSpend=0;
+      const last=rows[n];
+      for(let s=0;s<=budget;s++){
+        if(last[s]>maxCount || (last[s]===maxCount && s>bestSpend)){ maxCount=last[s]; bestSpend=s; }
+      }
+      const selected=[];
+      let s=bestSpend;
+      for(let i=n;i>0;i--){
+        if(rows[i][s]!==rows[i-1][s]){ selected.push(prices[i-1]); s-=prices[i-1]; }
+      }
+      selected.reverse();
+      let feasible=0,reachable=0;
+      for(let x=0;x<=budget;x++){ feasible+=ways[x]; if(ways[x]>0)reachable++; }
+      const sorted=prices.slice().sort(function(a,b){return a-b;});
+      const minR=sorted.slice(0,maxCount).reduce(function(a,b){return a+b;},0);
+      const minNext=maxCount<n?minR+sorted[maxCount]:null;
+      state.books={budgetCents:budget,maxCount:maxCount,bestSpendCents:bestSpend,residualCents:budget-bestSpend,selectedCents:selected,feasibleSubsets:Math.round(feasible),exactBudgetSubsets:Math.round(ways[budget]),reachableTotals:reachable,minCostAtMaxCount:minR,minCostNext:minNext};
+      $('book-count').textContent=fmt.format(maxCount);
+      $('book-spend').textContent=moneyFmt.format(bestSpend/100);
+      $('feasible-sets').textContent=fmt.format(Math.round(feasible));
+      $('reachable-totals').textContent=fmt.format(reachable);
+      $('selected-books').innerHTML=selected.length?selected.map(function(c){return '<span>'+moneyFmt.format(c/100)+'</span>';}).join(''):'<span>empty selection</span>';
+      $('cut-proof').innerHTML='<strong>Cut proof</strong><br>'+maxCount+' cheapest = '+moneyFmt.format(minR/100)+(minNext===null?'':' · '+(maxCount+1)+' cheapest = '+moneyFmt.format(minNext/100));
+      $('exact-ways').innerHTML='<strong>Exact budget</strong><br>'+fmt.format(Math.round(ways[budget]))+' subsets · residue '+moneyFmt.format((budget-bestSpend)/100);
+      refreshCertificate();
+    }
+
+    function eulerPhi(n){
+      let x=n,result=n;
+      for(let p=2;p*p<=x;p+=(p===2?1:2)){
+        if(x%p===0){ while(x%p===0)x/=p; result=result/p*(p-1); }
+      }
+      if(x>1) result=result/x*(x-1);
+      return Math.round(result);
+    }
+
+    function updateExtension(){
+      const K=clamp(asInt($('prime-target').value,state.fund.selectedCells||2),2,10000000000);
+      let n=K+1; if(n===6)n++;
+      const ph=eulerPhi(n);
+      const digits=Math.floor(ph*Math.LOG10E*Math.LN2)+1;
+      state.extension={frontier:K,nextExponent:n,phi:ph,cyclotomicDigitsApprox:digits,theorem:'Bang-Zsigmondy',guarantee:'There exists a prime q > K with ord_q(2) = n.',artinCondition:'(q-1)/n = 1'};
+      $('ext-frontier').textContent='K = '+fmt.format(K);
+      $('ext-n').textContent='n = '+fmt.format(n);
+      $('ext-phi').textContent='degree φ(n) = '+fmt.format(ph);
+      $('next-n').textContent=fmt.format(n);
+      $('phi-n').textContent=fmt.format(ph);
+      $('cyclo-digits').textContent='≈ '+fmt.format(digits);
+    }
+
+    function updatePrimeCheckpoint(){
+      const K=clamp(asInt($('prime-target').value,state.fund.selectedCells||50000000),2,10000000000);
+      state.prime.target=K;
+      if(exactPi.has(K)){
+        state.prime.count=exactPi.get(K);
+        state.prime.method=(K===5000000||K===50000000||K===100000000)?'audited enumeration':'exact count checkpoint';
+        state.prime.processed=(K===5000000||K===50000000||K===100000000)?K:null;
+        state.prime.digest=(K===5000000||K===50000000||K===100000000)?'audit loaded':null;
+        $('pi-result').textContent=fmt.format(state.prime.count);
+        $('pi-method').textContent=state.prime.method;
+      }else{
+        state.prime.count=null; state.prime.method='not counted yet'; state.prime.processed=null; state.prime.digest=null;
+        $('pi-result').textContent='run exact count'; $('pi-method').textContent='Lehmer count-only lane';
+      }
+      if(artinAudit.has(K)){
+        $('artin-result').textContent=fmt.format(artinAudit.get(K));
+        $('artin-note').textContent='exact attached audit';
+        state.prime.base2FullOrder=artinAudit.get(K);
+      }else{
+        $('artin-result').textContent='not audited';
+        $('artin-note').textContent='no density estimate substituted';
+        state.prime.base2FullOrder=null;
+      }
+      $('processed-result').textContent=state.prime.processed?fmt.format(state.prime.processed):'—';
+      $('digest-result').textContent=state.prime.digest||'—';
+      $('scan-progress').style.width='0%';
+      updateExtension();
+      refreshCertificate();
+    }
+
+    function workerMain(){
+      'use strict';
+      let sieveData=null;
+      function rootFloor(x,k){
+        let r=Math.floor(Math.pow(x,1/k));
+        while(Math.pow(r+1,k)<=x)r++;
+        while(Math.pow(r,k)>x)r--;
+        return r;
+      }
+      function buildSieve(limit){
+        const bits=new Uint8Array(limit+1); bits.fill(1,2);
+        for(let i=2;i*i<=limit;i++) if(bits[i]) for(let j=i*i;j<=limit;j+=i) bits[j]=0;
+        const pi=new Uint32Array(limit+1),primes=[]; let c=0;
+        for(let i=0;i<=limit;i++){ if(bits[i]){c++;primes.push(i);} pi[i]=c; }
+        return {limit:limit,pi:pi,primes:primes};
+      }
+      function exactCount(x){
+        if(!sieveData)sieveData=buildSieve(5000000);
+        const pi=sieveData.pi,pr=sieveData.primes,L=sieveData.limit;
+        const phiCache=new Map(),lehmerCache=new Map();
+        function phi(y,a){
+          if(a===0)return y;
+          if(a===1)return y-Math.floor(y/2);
+          const key=y+':'+a;
+          if(phiCache.has(key))return phiCache.get(key);
+          const v=phi(y,a-1)-phi(Math.floor(y/pr[a-1]),a-1);
+          phiCache.set(key,v); return v;
+        }
+        function lehmer(y){
+          y=Math.floor(y);
+          if(y<L)return pi[y];
+          if(lehmerCache.has(y))return lehmerCache.get(y);
+          const a=lehmer(rootFloor(y,4));
+          const b=lehmer(rootFloor(y,2));
+          const c=lehmer(rootFloor(y,3));
+          let sum=phi(y,a)+Math.floor(((b+a-2)*(b-a+1))/2);
+          for(let i=a;i<b;i++){
+            const w=Math.floor(y/pr[i]);
+            sum-=lehmer(w);
+            if(i<c){
+              const lim=lehmer(rootFloor(w,2));
+              for(let j=i;j<lim;j++)sum-=lehmer(Math.floor(w/pr[j]))-j;
+            }
+          }
+          lehmerCache.set(y,sum); return sum;
+        }
+        return lehmer(x);
+      }
+      function basePrimes(n){
+        const mark=new Uint8Array(n+1); mark.fill(1,2);
+        for(let i=2;i*i<=n;i++)if(mark[i])for(let j=i*i;j<=n;j+=i)mark[j]=0;
+        const out=[];for(let i=2;i<=n;i++)if(mark[i])out.push(i);return out;
+      }
+      function enumerate(limit){
+        const bases=basePrimes(Math.floor(Math.sqrt(limit)));
+        const width=1000000;
+        let count=0,hash=2166136261>>>0,segments=0;
+        function mix(p){
+          hash=Math.imul((hash^(p>>>0))>>>0,16777619)>>>0;
+          hash=Math.imul((hash^(Math.floor(p/4294967296)>>>0))>>>0,16777619)>>>0;
+        }
+        for(let low=2;low<=limit;low+=width){
+          const high=Math.min(limit,low+width-1);
+          const mark=new Uint8Array(high-low+1); mark.fill(1);
+          for(let k=0;k<bases.length;k++){
+            const p=bases[k]; if(p*p>high)break;
+            let start=Math.max(p*p,Math.ceil(low/p)*p);
+            for(let j=start;j<=high;j+=p)mark[j-low]=0;
+          }
+          if(low===2){ }
+          for(let i=0;i<mark.length;i++){
+            const v=low+i;
+            if(v>=2&&mark[i]){count++;mix(v);}
+          }
+          segments++;
+          if(segments%5===0||high===limit) postMessage({type:'progress',processed:high,target:limit,count:count,hash:('00000000'+hash.toString(16)).slice(-8)});
+        }
+        return {count:count,hash:('00000000'+hash.toString(16)).slice(-8)};
+      }
+      onmessage=function(ev){
+        const d=ev.data;
+        try{
+          if(d.mode==='count'){
+            postMessage({type:'status',message:'Building exact count tables…'});
+            const count=exactCount(d.target);
+            postMessage({type:'done',mode:'count',target:d.target,count:count});
+          }else if(d.mode==='enumerate'){
+            const out=enumerate(d.target);
+            postMessage({type:'done',mode:'enumerate',target:d.target,count:out.count,hash:out.hash});
+          }
+        }catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}
+      };
+    }
+
+    function makeWorker(){
+      const source='('+workerMain.toString()+')()';
+      return new Worker(URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
+    }
+
+    function setBusy(kind,busy){
+      $('count-primes').disabled=busy;
+      $('enumerate-primes').disabled=busy;
+      $('stop-scan').disabled=!busy;
+      if(!busy){ if(kind==='count')countWorker=null; else scanWorker=null; }
+    }
+
+    function runCount(){
+      const K=clamp(asInt($('prime-target').value,2),2,10000000000);
+      if(exactPi.has(K)){
+        state.prime={target:K,count:exactPi.get(K),method:'exact stored checkpoint',processed:null,digest:null,base2FullOrder:artinAudit.get(K)||null};
+        $('pi-result').textContent=fmt.format(state.prime.count); $('pi-method').textContent='exact stored checkpoint';
+        $('scan-status').textContent='Exact count returned immediately. This lane counts; it does not visit and hash each prime.';
+        refreshCertificate(); return;
+      }
+      if(countWorker)countWorker.terminate();
+      countWorker=makeWorker(); setBusy('count',true);
+      $('scan-status').textContent='Computing exact π('+fmt.format(K)+') without retaining the prime list…';
+      const started=performance.now();
+      countWorker.onmessage=function(ev){
+        const d=ev.data;
+        if(d.type==='status')$('scan-status').textContent=d.message;
+        if(d.type==='done'){
+          const sec=(performance.now()-started)/1000;
+          state.prime={target:K,count:d.count,method:'exact Lehmer count',processed:null,digest:null,base2FullOrder:null};
+          $('pi-result').textContent=fmt.format(d.count); $('pi-method').textContent='exact Lehmer count-only';
+          $('processed-result').textContent='count only'; $('digest-result').textContent='—';
+          $('scan-status').textContent='Exact π(K) finished in '+sec.toFixed(2)+' s. No claim of exhaustive enumeration is attached.';
+          setBusy('count',false); refreshCertificate();
+        }
+        if(d.type==='error'){ $('scan-status').textContent='Count failed: '+d.message; setBusy('count',false); }
+      };
+      countWorker.postMessage({mode:'count',target:K});
+    }
+
+    function runEnumeration(){
+      const K=clamp(asInt($('prime-target').value,2),2,10000000000);
+      if(K>100000000 && !window.confirm('This target can run for a long time. Continue with the fixed-memory segmented enumeration?'))return;
+      if(scanWorker)scanWorker.terminate();
+      scanWorker=makeWorker(); setBusy('scan',true);
+      $('scan-status').textContent='Enumerating every prime through '+fmt.format(K)+'…';
+      $('scan-progress').style.width='0%';
+      const started=performance.now();
+      scanWorker.onmessage=function(ev){
+        const d=ev.data;
+        if(d.type==='progress'){
+          $('scan-progress').style.width=(100*d.processed/d.target).toFixed(3)+'%';
+          $('processed-result').textContent=fmt.format(d.processed);
+          $('pi-result').textContent=fmt.format(d.count);
+          $('digest-result').textContent=d.hash;
+          $('scan-status').textContent='Processed '+fmt.format(d.processed)+' / '+fmt.format(d.target)+' · '+fmt.format(d.count)+' primes streamed';
+        }
+        if(d.type==='done'){
+          const sec=(performance.now()-started)/1000;
+          state.prime={target:K,count:d.count,method:'segmented exhaustive enumeration',processed:K,digest:d.hash,digestAlgorithm:'FNV-1a-32 rolling',base2FullOrder:artinAudit.get(K)||null,elapsedSeconds:Number(sec.toFixed(3))};
+          $('scan-progress').style.width='100%'; $('pi-result').textContent=fmt.format(d.count); $('pi-method').textContent='segmented exhaustive enumeration';
+          $('processed-result').textContent=fmt.format(K); $('digest-result').textContent=d.hash;
+          $('scan-status').textContent='Complete in '+sec.toFixed(2)+' s. Every integer through K was classified; primes were streamed, not retained.';
+          setBusy('scan',false); refreshCertificate();
+        }
+        if(d.type==='error'){ $('scan-status').textContent='Enumeration failed: '+d.message; setBusy('scan',false); }
+      };
+      scanWorker.postMessage({mode:'enumerate',target:K});
+    }
+
+    function stopWorkers(){
+      if(scanWorker){scanWorker.terminate();scanWorker=null;}
+      if(countWorker){countWorker.terminate();countWorker=null;}
+      setBusy('scan',false);
+      $('scan-status').textContent='Stopped. Partial progress is not marked complete and is not a certificate.';
+    }
+
+    function certificateObject(){
+      const f=state.fund,b=state.books,p=state.prime,e=state.extension;
+      return {
+        schema:'fundraiser-prime-contingency/v1',
+        generatedAt:new Date().toISOString(),
+        units:{cellCents:'700',pointsPerCell:'500',primeIndexUnit:'complete funding cell'},
+        fundraiser:{
+          fictional:true,population:String(f.population),participationProbability:f.participation,
+          conditionalGiftCents:String(f.giftCents),
+          pgf:'(1-rho + rho*z^giftCents)^N',
+          expectedCents:String(Math.round(f.expectedCents)),
+          confidence:{method:'multiplicative Chernoff lower tail',alpha:f.alpha,lowerDonors:String(f.lowerDonors),lowerCents:String(Math.round(f.lowerCents)),lowerCells:String(f.lowerCells)},
+          realizedCents:f.realizedCents===null?null:String(f.realizedCents),
+          selectedFrontierSource:f.source,selectedCells:String(f.selectedCells)
+        },
+        partition:{
+          catalog:'26 anonymized observed price instances; one copy each',
+          polynomial:'product_j (1 + t*z^c_j)',
+          budgetCents:String(b.budgetCents||0),objective:'maximize count, then spend',
+          solver:'exact subset dynamic program',optimal:true,
+          maxBooks:String(b.maxCount||0),spendCents:String(b.bestSpendCents||0),remainderCents:String(b.residualCents||0),
+          feasibleSubsets:String(b.feasibleSubsets||0),exactBudgetSubsets:String(b.exactBudgetSubsets||0),
+          selectedPriceCents:(b.selectedCents||[]).map(String)
+        },
+        primeFrontier:{
+          targetCells:String(p.target||0),primeCount:p.count===null?null:String(p.count),
+          mode:p.method||'not run',processedThrough:p.processed===null?null:String(p.processed),
+          complete:p.processed===p.target,digest:p.digest?{algorithm:p.digestAlgorithm||'external audit',value:p.digest}:null,
+          base2FullOrderCount:p.base2FullOrder===null?null:String(p.base2FullOrder)
+        },
+        continuation:{
+          theorem:e.theorem,nextExponent:String(e.nextExponent||0),phiOfExponent:String(e.phi||0),
+          cyclotomicDigitsApprox:String(e.cyclotomicDigitsApprox||0),guarantee:e.guarantee,
+          recursiveRule:'B_(r+1) = a primitive prime divisor of 2^n - 1, with n > B_r and n != 6'
+        },
+        claims:{
+          finiteCoverage:'Only a completed segmented scan classifies every integer through its processedThrough value.',
+          ordinaryPrimeExtension:'For every finite B, Bang-Zsigmondy gives a primitive-divisor prime q > B using the stated exponent rule.',
+          nonClaim:'This does not prove Artin for base 2; Artin additionally requires (q-1)/n = 1 infinitely often.'
+        }
+      };
+    }
+
+    function refreshCertificate(){
+      if(!state.books.budgetCents)return;
+      $('certificate-json').textContent=JSON.stringify(certificateObject(),null,2);
+    }
+    function exportCertificate(){
+      refreshCertificate();
+      const blob=new Blob([$('certificate-json').textContent],{type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='funding-frontier-certificate.json'; a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    }
+
+    function registerWebMCP(){
+      const ctx=document.modelContext;
+      if(!ctx||typeof ctx.registerTool!=='function')return;
+      try{
+        Promise.resolve(ctx.registerTool({
+          name:'configure_fundraiser',
+          title:'Configure fundraiser',
+          description:'Set the fictional population, participation percentage, and fixed gift, then recalculate the visible funding and prime frontier.',
+          inputSchema:{type:'object',properties:{population:{type:'integer',minimum:1,maximum:10000000000},participationPercent:{type:'number',minimum:0,maximum:100},giftDollars:{type:'number',exclusiveMinimum:0,maximum:7}},required:['population','participationPercent','giftDollars'],additionalProperties:false},
+          annotations:{readOnlyHint:false,untrustedContentHint:false},
+          execute:function(input){
+            $('population').value=input.population; $('participation').value=input.participationPercent; $('gift').value=input.giftDollars; updateFunding();
+            return {selectedCells:state.fund.selectedCells,expectedCents:Math.round(state.fund.expectedCents),lowerCells:state.fund.lowerCells};
+          }
+        })).catch(function(){});
+        Promise.resolve(ctx.registerTool({
+          name:'read_contingency_certificate',
+          title:'Read contingency certificate',
+          description:'Return the current finite fundraiser, partition, prime, and extension certificate without changing the page.',
+          inputSchema:{type:'object',properties:{},additionalProperties:false},
+          annotations:{readOnlyHint:true,untrustedContentHint:false},
+          execute:function(){ return certificateObject(); }
+        })).catch(function(){});
+      }catch(_err){}
+    }
+
+    document.querySelectorAll('.rail button[data-target]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        document.querySelectorAll('.rail button').forEach(function(x){x.classList.remove('active');});
+        btn.classList.add('active'); $(btn.dataset.target).scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    });
+    $('recalculate').addEventListener('click',updateFunding);
+    $('frontier-source').addEventListener('change',updateFunding);
+    $('preset-conservative').addEventListener('click',function(){ $('population').value=10000000000;$('participation').value=.1;$('gift').value=3.5;$('frontier-source').value='expected';updateFunding(); });
+    $('preset-baseline').addEventListener('click',function(){ $('population').value=10000000000;$('participation').value=1;$('gift').value=3.5;$('frontier-source').value='expected';updateFunding(); });
+    $('preset-max').addEventListener('click',function(){ $('population').value=10000000000;$('participation').value=100;$('gift').value=7;$('frontier-source').value='expected';updateFunding(); });
+    $('solve-books').addEventListener('click',solveBooks);
+    $('prime-target').addEventListener('change',updatePrimeCheckpoint);
+    $('count-primes').addEventListener('click',runCount);
+    $('enumerate-primes').addEventListener('click',runEnumeration);
+    $('stop-scan').addEventListener('click',stopWorkers);
+    $('refresh-certificate').addEventListener('click',refreshCertificate);
+    $('export-certificate').addEventListener('click',exportCertificate);
+    $('price-cloud').innerHTML=prices.map(function(c){return '<span>'+moneyFmt.format(c/100)+'</span>';}).join('');
+    updateFunding(); solveBooks(); updatePrimeCheckpoint(); registerWebMCP();
+  })();
+  </script>
+</body>
+</html>
